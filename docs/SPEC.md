@@ -64,7 +64,18 @@ For an LLM decode workload with active parameters P (in billions), quantization 
 
 Live fabric bandwidth estimation scales against the detected or selected SoC's peak bandwidth (never hardcoded to a single chip) and is explicitly tagged `estimated`.
 
-## 5. Roadmap (M0-M5)
+## 5. Extensible Publisher/Subscriber Telemetry Bus & API Contract
+
+To support future instrumentation, profiling, and telemetry modules without coupling collectors to consumers, AppleFabricMonitor is designed around a lightweight, in-process **publisher/subscriber (pub/sub) telemetry event bus** paired with a structured internal Python API and HTTP/SSE surface:
+
+- **Typed Event Envelopes (`afm.event.v1`):** Every published event carries `schema`, `topic` (e.g., `telemetry.gpu`, `telemetry.memory`, `telemetry.power`, `telemetry.fabric`, `telemetry.health`, or custom module topics), `t` (epoch timestamp), `source` (publisher ID), `seq` (monotonic sequence ID), `provenance` (`measured | derived | estimated | unavailable`), and `payload`.
+- **Pluggable Publishers (`TelemetryPublisher` protocol):** Collectors and external instrumentation plugins register with the bus and publish typed snapshots or discrete events on one or more topics, with explicit health/degraded reporting.
+- **Multiple Independent Subscribers (`TelemetrySubscriber`):** Multiple consumers—such as the ring-buffer store, SSE HTTP stream fan-out, CLI exporters, or downstream local analytics modules—can subscribe by topic glob (e.g., `telemetry.*`, `telemetry.power`) with bounded per-subscriber queues and drop-oldest backpressure so a slow subscriber never stalls collectors.
+- **Structured Internal & HTTP APIs:**
+  - **In-process Python API:** `TelemetryBus.publish(event)`, `TelemetryBus.subscribe(topics, max_queue=...)`, `TelemetryBus.register_publisher(publisher)`, `TelemetryBus.list_topics()`, and `TelemetryBus.latest(topic)`.
+  - **HTTP / SSE API:** `GET /api/v1/stream?topics=...` (topic-filtered Server-Sent Events with `Last-Event-ID` replay from the ring buffer), `GET /api/v1/topics` (active publishers, schemas, and subscriber counts), `GET /api/v1/history?seconds=&topic=`, and `GET /api/v1/export?format=csv|json`.
+
+## 6. Roadmap (M0-M5)
 
 - **M0 (Bootstrap & CI):** Public repository layout, MIT license, zero-dependency Python package, loopback-first server with static-only isolation, modular baseline UI, `unittest` suite, and GitHub Actions CI.
 - **M1 (Telemetry & Provenance):** Expanded unprivileged collectors (`sysctl` / `vm_stat` / thermal state), structured `powermetrics` plist/XML parser with fixture tests, full `afm.sample.v1` provenance and degraded-state reporting, and ANE/CPU/package power exposure.
