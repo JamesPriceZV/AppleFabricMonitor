@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AppleFabricMonitor — Apple Silicon Roofline &amp; Fabric Analyzer</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>AppleFabricMonitor</h1>
+      <span class="subtitle">Unified Memory Fabric &amp; Roofline Analyzer</span>
+    </div>
+    <div class="header-controls">
+      <label class="field-inline">
+        <span>SoC</span>
+        <select id="socSelect" aria-label="Select Apple Silicon SoC"></select>
+      </label>
+      <div id="statusPill" class="status-pill status-connecting" role="status" aria-live="polite">
+        Connecting...
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card controls-card" aria-labelledby="workloadHeading">
+      <div class="card-header">
+        <h2 id="workloadHeading">Workload Parameters</h2>
+        <div class="tab-group" role="tablist">
+          <button id="tabLlm" class="tab active" role="tab" aria-selected="true" type="button">LLM Inference</button>
+          <button id="tabKernel" class="tab" role="tab" aria-selected="false" type="button">Custom Kernel</button>
+        </div>
+      </div>
+
+      <div id="llmPanel" class="panel-body">
+        <div class="form-grid">
+          <label>
+            <span>Active Params (B)</span>
+            <input id="activeParams" type="number" step="0.1" min="0.1" value="8.0" />
+          </label>
+          <label>
+            <span>Quantization (bits)</span>
+            <input id="quantBits" type="number" step="0.5" min="1" max="32" value="4.0" />
+          </label>
+          <label>
+            <span>Measured Throughput (tok/s)</span>
+            <input id="tokPerSec" type="number" step="0.5" min="0" value="48.0" />
+          </label>
+          <label>
+            <span>Context Length</span>
+            <input id="contextLen" type="number" step="256" min="0" value="4096" />
+          </label>
+          <label>
+            <span>Batch Size</span>
+            <input id="batchSize" type="number" step="1" min="1" value="1" />
+          </label>
+        </div>
+      </div>
+
+      <div id="kernelPanel" class="panel-body hidden">
+        <div class="preset-row">
+          <button class="chip-btn" data-kernel="vecadd" type="button">Vector Add</button>
+          <button class="chip-btn" data-kernel="stencil" type="button">3D Stencil</button>
+          <button class="chip-btn" data-kernel="gemm" type="button">FP16 GEMM</button>
+        </div>
+        <div class="form-grid">
+          <label>
+            <span>Compute (GFLOPs)</span>
+            <input id="kernelGflops" type="number" step="1" min="0.1" value="512" />
+          </label>
+          <label>
+            <span>Memory Traffic (GB)</span>
+            <input id="kernelMemGb" type="number" step="0.1" min="0.01" value="8.0" />
+          </label>
+          <label>
+            <span>Elapsed Time (ms)</span>
+            <input id="kernelTimeMs" type="number" step="0.5" min="0.1" value="40.0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="form-grid">
+        <label>
+          <span>Peak Fabric BW (GB/s)</span>
+          <input id="peakBw" type="number" step="1" min="1" value="307" />
+        </label>
+        <label>
+          <span>Peak FP16 Compute (TFLOPS)</span>
+          <input id="peakTflops" type="number" step="0.5" min="0.5" value="22" />
+        </label>
+      </div>
+    </section>
+
+    <section class="card roofline-card" aria-labelledby="rooflineHeading">
+      <div class="card-header">
+        <h2 id="rooflineHeading">Roofline Analysis</h2>
+        <div class="mode-toggle">
+          <label class="field-inline">
+            <span>Source</span>
+            <select id="rooflineSource" aria-label="Roofline telemetry source">
+              <option value="analytical">Analytical Workload Inputs</option>
+              <option value="live">Live Telemetry (Estimated BW)</option>
+            </select>
+          </label>
+          <span id="verdictBadge" class="badge badge-mem">Memory Bound</span>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-head">
+            <span class="kpi-label">Fabric Bandwidth</span>
+            <span id="provBw" class="prov prov-derived">derived</span>
+          </div>
+          <div id="kpiBw" class="kpi-value">--</div>
+          <div id="kpiBwSub" class="kpi-sub">GB/s</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-head">
+            <span class="kpi-label">Compute Throughput</span>
+            <span id="provCompute" class="prov prov-derived">derived</span>
+          </div>
+          <div id="kpiCompute" class="kpi-value">--</div>
+          <div id="kpiComputeSub" class="kpi-sub">TFLOPS</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-head">
+            <span class="kpi-label">Arithmetic Intensity</span>
+            <span id="provAi" class="prov prov-derived">derived</span>
+          </div>
+          <div id="kpiAi" class="kpi-value">--</div>
+          <div id="kpiAiSub" class="kpi-sub">FLOP/Byte</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-head">
+            <span class="kpi-label">Theoretical Max</span>
+            <span id="provMax" class="prov prov-derived">derived</span>
+          </div>
+          <div id="kpiMax" class="kpi-value">--</div>
+          <div id="kpiMaxSub" class="kpi-sub">tok/s</div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="rooflineCanvas" width="760" height="320" aria-label="Log-log Roofline Chart"></canvas>
+      </div>
+      <p id="provenanceNote" class="note">
+        Analytical mode derives bandwidth and compute directly from your workload inputs. Live mode estimates fabric bandwidth from GPU residency and never modifies your input fields.
+      </p>
+    </section>
+
+    <section class="card history-card" aria-labelledby="gpuHistoryHeading">
+      <div class="card-header">
+        <h2 id="gpuHistoryHeading">GPU Activity &amp; Power (60s)</h2>
+        <span id="gpuMeta" class="meta-text">Waiting for telemetry...</span>
+      </div>
+      <div class="canvas-wrap small">
+        <canvas id="gpuHistoryCanvas" width="560" height="170" aria-label="GPU utilization and power history"></canvas>
+      </div>
+    </section>
+
+    <section class="card history-card" aria-labelledby="memHistoryHeading">
+      <div class="card-header">
+        <h2 id="memHistoryHeading">Driver Memory &amp; DRAM Power (60s)</h2>
+        <span id="memMeta" class="meta-text">Waiting for telemetry...</span>
+      </div>
+      <div class="canvas-wrap small">
+        <canvas id="memHistoryCanvas" width="560" height="170" aria-label="GPU driver memory and DRAM power history"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

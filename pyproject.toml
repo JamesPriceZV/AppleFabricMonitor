@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apple-fabric-monitor"
+version = "0.1.0.dev0"
+description = "Live Apple Silicon unified memory fabric & roofline telemetry analyzer for macOS"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "James Price" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["apple-silicon", "macos", "roofline", "telemetry", "unified-memory", "gpu", "llm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Hardware",
+    "Topic :: System :: Monitoring",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+apple-fabric-monitor = "apple_fabric_monitor.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/JamesPriceZV/AppleFabricMonitor"
+Repository = "https://github.com/JamesPriceZV/AppleFabricMonitor"
+Issues = "https://github.com/JamesPriceZV/AppleFabricMonitor/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+apple_fabric_monitor = ["static/*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
